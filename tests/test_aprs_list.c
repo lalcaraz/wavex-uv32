@@ -309,6 +309,22 @@ int main(void)
       assert(n_arm == 0 && aprx.act);                                       /* flags only: still listening to this transmission */
       fq_n = fq_i = 0; for (up_s = 8100; up_s < 8110; up_s++) ap_rx_poll();
       assert(n_arm == 1 && !aprx.act); }                                    /* nothing for 3 s: set up again */
+    /* a stall of the main loop: several FIFO-fulls are waiting at once, and one pass reads them all (5) */
+    { uint8_t f[120]; unsigned n = 0, x, polls = 0;
+      memset(aprx.h, 0, sizeof aprx.h); aprx.n = 0; aprx.act = 0; ap_rx_arm(); n_arm = 0;
+      nb = tone = ones = 0;
+      for (int i = 0; i < 12; i++) byte_(0x7E, 0);
+      addr(f, &n, "APRS", 0, 0); addr(f, &n, "K1ABC ", 0, 1); f[n++] = 3; f[n++] = 0xF0;
+      for (const char *c = ">a long beacon text to fill a good part of the fifo, as after a stall of the main loop"; *c; c++) f[n++] = (uint8_t)*c;
+      x = crc16(f, n); f[n++] = (uint8_t)x; f[n++] = (uint8_t)(x >> 8);
+      for (unsigned i = 0; i < n; i++) byte_(f[i], 1);
+      for (int i = 0; i < 3; i++) byte_(0x7E, 0);
+      for (int i = 0; i < 40; i++) bit_(tone);
+      assert(nb > 8 * 64);                                                  /* more than eight FIFO-fulls (4 words of 16 bits) */
+      fq = bits; fq_n = nb; fq_i = 0; fq_sync = 1;
+      while (fq_i < fq_n && !aprx.n && polls < 40) { ap_rx_poll(); polls++; }
+      assert(aprx.n == 1 && strstr(aprx.h[0].t, ">a long beacon") && polls <= 3);   /* it took (nb / 64) polls, 4 words each, before */
+      fq_n = fq_i = 0; }
     puts("ok");
     return 0;
 }

@@ -421,30 +421,34 @@ static void ap_rx_poll(void)
     if (rf_read(0x0C) & 1u) {                      /* the modem has something */
         AxRx *a = &aprx.rx;
         uint32_t fl, g0 = a->good;
-        rf_write(0x02, 0);
-        fl = rf_read(0x02);
-        if (fl & 2u) {
-            aprx.syncs++;
-            aprx.sy[aprx.cur]++;
-            aprx.act = 1;
-        }
-        if (fl & 0x1002u) {
-            aprx.hold = up_s + 2u;                 /* a frame is coming in: no turning the polarity under it */
-            aprx.ts = up_s;
-        }
-        if (fl & 0x1000u)
-            for (uint32_t i = 0; i < 4u; i++) {
-                uint32_t w = rf_read(0x5F);
-                for (uint32_t b = 0; b < 2u; b++)
-                    for (uint32_t bit = 0; bit < 8u; bit++) {
-                        ax_bit(a, w >> (b * 8u + (aprx.rev ? bit : 7u - bit)));
-                        if (a->ready) {            /* a frame: into the list at once, and the flag that ended it starts the next one */
-                            ap_rx_take();
-                            a->inframe = 1;
-                            ax_reset(a);
-                        }
-                    }
+        for (uint32_t r = 0;;) {                   /* as long as the chip says it has more (a stalled loop leaves several fulls waiting), up to 8 x 4 words */
+            rf_write(0x02, 0);
+            fl = rf_read(0x02);
+            if (fl & 2u) {
+                aprx.syncs++;
+                aprx.sy[aprx.cur]++;
+                aprx.act = 1;
             }
+            if (fl & 0x1002u) {
+                aprx.hold = up_s + 2u;             /* a frame is coming in: no turning the polarity under it */
+                aprx.ts = up_s;
+            }
+            if (fl & 0x1000u)
+                for (uint32_t i = 0; i < 4u; i++) {
+                    uint32_t w = rf_read(0x5F);
+                    for (uint32_t b = 0; b < 2u; b++)
+                        for (uint32_t bit = 0; bit < 8u; bit++) {
+                            ax_bit(a, w >> (b * 8u + (aprx.rev ? bit : 7u - bit)));
+                            if (a->ready) {        /* a frame: into the list at once, and the flag that ended it starts the next one */
+                                ap_rx_take();
+                                a->inframe = 1;
+                                ax_reset(a);
+                            }
+                        }
+                }
+            if ((fl & 0x2000u) || ++r >= 8u || !(rf_read(0x0C) & 1u))
+                break;
+        }
         a->done = 0;                               /* frames that ended (good or bad) are counted; the modem keeps going */
         aprx.okp[aprx.cur] += (uint16_t)(a->good - g0);
         if ((fl & 0x2000u) || (aprx.act && !a->inframe && a->ones >= 7u)) {   /* the chip says the packet is finished, or the line went idle */
