@@ -36,6 +36,7 @@ static unsigned notes, draws, last_title_unread, yellow_bar, squares; static uin
 static unsigned last_fg[40];
 static char shown[40][40]; static unsigned nshown;
 static uint32_t udiv(uint32_t n, uint32_t d, uint32_t *r) { *r = n % d; return n / d; }
+static uint32_t ck_ok = 1, ck_t;                   /* the clock of main.c: half milliseconds, counting while the loop runs */
 static uint32_t w59, n59, n_arm, n02;
 static void rf_write(uint32_t r, uint32_t v) { if (r == 0x59) { w59 = v; n59++; if (v == 0xC008u) n_arm++; } if (r == 0x02) n02++; }   /* n_arm: times the modem was set up (its FIFOs cleared) */
 static const uint8_t *fq; static unsigned fq_n, fq_i, fq_sync;      /* the chip's FIFO: bits waiting to be read */
@@ -250,16 +251,21 @@ int main(void)
       is_open = 1; up_s = 9400; ntx = 0; aprx.mst = APM_IDLE; ap_rx_key(K_OK); ap_rx_close(); assert(aprx.mst == APM_IDLE);
       aprx.on = 1; in_menu = SCR_APRS; for (up_s = 9400; up_s < 9500; up_s++) ap_rx_poll(); assert(ntx == 0);
       is_open = 0; aprx.view = APV_HEARD; }
-    /* auto polarity: turns while idle, holds while a frame is coming, fixed when chosen */
-    aprx.pol = 2; aprx.cur = 0; aprx.hold = 0; aprx.rx.inframe = 0; up_s = 5000; n59 = 0;
-    for (int i = 0; i < 64; i++) ap_rx_poll();
-    assert(n59 == 2 && aprx.cur == 0);               /* every 32 passes: there and back */
-    for (int i = 0; i < 32; i++) ap_rx_poll();
-    assert(n59 == 3 && aprx.cur == 1 && (w59 & 0x400u));
+    /* auto polarity: turns every ~35 ms of the clock while idle (not every so many passes), holds while a frame is coming, fixed when chosen */
+    aprx.pol = 2; aprx.cur = 0; aprx.hold = 0; aprx.rx.inframe = 0; aprx.act = 0; up_s = 5000; n59 = 0; ck_t = 100000u;
+    for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); }       /* a second of passes of 2 ms */
+    assert(n59 >= 26 && n59 <= 29 && aprx.cur == (n59 & 1u) && ((w59 & 0x400u) != 0) == (aprx.cur != 0));
+    { uint32_t t0 = ck_t, w0 = n59, at[3]; unsigned k = 0;               /* the time between turns, as the clock shows it */
+      while (k < 3 && ck_t - t0 < 400u) { ck_t += 4u; ap_rx_poll(); if (n59 != w0) { w0 = n59; at[k++] = ck_t; } }
+      assert(k == 3 && at[1] - at[0] >= 70u && at[1] - at[0] <= 74u && at[2] - at[1] >= 70u && at[2] - at[1] <= 74u); }
+    for (int i = 0; i < 500; i++) { ck_t += 80u; n59 = 0; ap_rx_poll(); assert(n59 == 1); }   /* slow passes (40 ms): one turn each, never a burst */
     aprx.hold = up_s + 2u; n59 = 0;
-    for (int i = 0; i < 200; i++) ap_rx_poll();
+    for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); }
     assert(n59 == 0);                                /* a frame is coming: no turning under it */
-    up_s += 2u; for (int i = 0; i < 32; i++) ap_rx_poll(); assert(n59 == 1);
+    up_s += 2u; for (int i = 0; i < 20; i++) { ck_t += 4u; ap_rx_poll(); } assert(n59 >= 1);
+    aprx.rx.inframe = 1; n59 = 0; for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); } assert(n59 == 0); aprx.rx.inframe = 0;
+    ck_ok = 0; n59 = 0; for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); } assert(n59 <= 1); ck_ok = 1;   /* no clock: no fast turning (once a second at most) */
+    for (int i = 0; i < 20; i++) { ck_t += 4u; ap_rx_poll(); }
     aprx.pol = 1; aprx.cur = 1; n59 = 0; for (int i = 0; i < 200; i++) ap_rx_poll(); assert(n59 == 0 && aprx.cur == 1);
     aprx.view = APV_HEARD; aprx.pol = 0; assert(ap_rx_key(K_HASH) && aprx.pol == 1 && aprx.cur == 1);
     assert(ap_rx_key(K_HASH) && aprx.pol == 2); assert(ap_rx_key(K_HASH) && aprx.pol == 0 && aprx.cur == 0);

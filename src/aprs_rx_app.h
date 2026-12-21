@@ -33,9 +33,9 @@ typedef struct {
     uint16_t sy[2], okp[2];                        /* sync words and good frames, by polarity in use (normal, inverted) */
     uint16_t saved[10];                            /* the chip's registers as the app found them */
     uint32_t save_f, save_m, syncs, mdue, msec, nag, hold;   /* radio put back on leaving; sync words seen; next send; last second looked at; last reminder */
-    uint8_t n, sel, nw, fil, nagn, view, dm, pol, cur, cnt, rev, on, rearm, dirty, fi;   /* nw: stations watched; fil: show only them (and messages for me); pol: 0 normal 1 inverted 2 auto; cur: the one in use; cnt: polls since it was turned; hold: no turning until up_s reaches it; fi: region tuned */
+    uint8_t n, sel, nw, fil, nagn, view, dm, pol, cur, rev, on, rearm, dirty, fi;   /* nw: stations watched; fil: show only them (and messages for me); pol: 0 normal 1 inverted 2 auto; cur: the one in use; pt: when it may be turned next; hold: no turning until up_s reaches it; fi: region tuned */
     uint8_t foc, mst, act;                         /* field in use; APM_*; act: a sync was heard and its transmission is being read */
-    uint32_t ts;                                   /* up_s when a sync or data last came */
+    uint32_t ts, pt;                               /* up_s when a sync or data last came; clock half-ms of the next polarity turn */
 } ApRxState;
 _Static_assert(sizeof(ApRxState) <= 2048, "APRS RX exceeds reserved RAM");
 #ifndef APRX_PTR                                   /* (tests/test_aprs_list.c puts it in ordinary memory) */
@@ -44,6 +44,7 @@ _Static_assert(sizeof(ApRxState) <= 2048, "APRS RX exceeds reserved RAM");
 #define aprx (*APRX_PTR)
 static const uint8_t ap_rx_regs[10] = { 0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x70, 0x72, 0x3F };
 
+static uint32_t ck_ok, ck_t;                       /* main.c's clock (half milliseconds from a hardware timer, brought up to date by ck_poll just before ap_rx_poll) */
 static void ap_draw(void);
 static uint32_t ap_rx_draw(void);
 
@@ -458,11 +459,13 @@ static void ap_rx_poll(void)
     } else if (aprx.act && up_s - aprx.ts >= 3u) { /* a sync that led nowhere, or the transmission ended unseen: listen for the next */
         aprx.hold = 0;
         ap_rx_arm();
-    } else if (aprx.pol == 2u && !aprx.rx.inframe && up_s >= aprx.hold && (++aprx.cnt & 31u) == 0) {
+    } else if (aprx.pol == 2u && !aprx.rx.inframe && up_s >= aprx.hold && (int32_t)((ck_ok ? ck_t : up_s << 11) - aprx.pt) >= 0) {
         /* Auto polarity. A run of flags is seven symbols of one level and one of the other, and which level is which
            depends on the tone the sender started from: half the stations send 11111110, half 00000001, and the sync
            word matches one of them. NRZI decoding does not care, only the sync does: so turn the polarity every
-           ~100 ms while nothing is coming, and a preamble of 300 ms or more is seen both ways. */
+           35 ms of the clock (not of the loop passes: they take 2 ms plus whatever else the loop does) while nothing
+           is coming, and a preamble of 100 ms or more is seen both ways. */
+        aprx.pt = (ck_ok ? ck_t : up_s << 11) + 70u;
         aprx.cur ^= 1u;
         rf_write(0x59, 0x1008u | (aprx.cur ? 0x400u : 0u));
     }
