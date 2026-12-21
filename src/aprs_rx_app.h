@@ -34,8 +34,9 @@ typedef struct {
     uint16_t sy[2], okp[2];                        /* sync words and good frames, by polarity in use (normal, inverted) */
     uint16_t saved[10];                            /* the chip's registers as the app found them */
     uint32_t save_f, save_m, syncs, mdue, msec, nag, hold;   /* radio put back on leaving; sync words seen; next send; last second looked at; last reminder */
-    uint8_t n, sel, nw, fil, nagn, view, dm, pol, cur, cnt, rev, on, rearm, dirty, fi;   /* nw: stations watched; fil: show only them (and messages for me); pol: 0 normal 1 inverted 2 auto; cur: the one in use; cnt: polls since it was turned; hold: no turning until up_s reaches it; fi: region tuned */
-    uint8_t foc, mst;                              /* field in use; APM_* */
+    uint8_t n, sel, nw, fil, nagn, view, dm, pol, cur, rev, on, rearm, dirty, fi;   /* nw: stations watched; fil: show only them (and messages for me); pol: 0 normal 1 inverted 2 auto; cur: the one in use; pt: when it may be turned next; hold: no turning until up_s reaches it; fi: region tuned */
+    uint8_t foc, mst, act;                         /* field in use; APM_*; act: a sync was heard and its transmission is being read */
+    uint32_t ts, pt;                               /* up_s when a sync or data last came; clock half-ms of the next polarity turn */
 } ApRxState;
 _Static_assert(sizeof(ApRxState) <= 2048, "APRS RX exceeds reserved RAM");
 #ifndef APRX_PTR                                   /* (tests/test_aprs_list.c puts it in ordinary memory) */
@@ -44,6 +45,7 @@ _Static_assert(sizeof(ApRxState) <= 2048, "APRS RX exceeds reserved RAM");
 #define aprx (*APRX_PTR)
 static const uint8_t ap_rx_regs[10] = { 0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x70, 0x72, 0x3F };
 
+static uint32_t ck_ok, ck_t;                       /* main.c's clock (half milliseconds from a hardware timer, brought up to date by ck_poll just before ap_rx_poll) */
 static void ap_draw(void);
 static uint32_t ap_rx_draw(void);
 
@@ -51,7 +53,7 @@ static uint32_t ap_rx_draw(void);
 static void ap_rx_arm(void)                        /* modem set up and listening for a flag, counters kept */
 {
     AxRx *a = &aprx.rx;
-    a->prev = a->inframe = a->done = 0;
+    a->prev = a->inframe = a->done = aprx.act = 0;
     ax_reset(a);
     rf_write(0x59, 0xC008);
     rf_write(0x58, 0x3F01u | ((uint32_t)(aprx.dm + 1u) << 1));   /* FFSK 1200 bit/s; dm 0 is MDC1200's mode */
@@ -425,33 +427,52 @@ static void ap_rx_poll(void)
         ap_rx_retune();
     }
     if (rf_read(0x0C) & 1u) {                      /* the modem has something */
-        uint32_t fl, got = 0, g0 = aprx.rx.good;
-        rf_write(0x02, 0);
-        fl = rf_read(0x02);
-        if (fl & 2u) {
-            aprx.syncs++;
-            aprx.sy[aprx.cur]++;
-        }
-        if (fl & 0x1002u) aprx.hold = up_s + 2u;   /* a frame is coming in: no turning the polarity under it */
-        if (fl & 0x1000u)
-            for (uint32_t i = 0; i < 4u; i++) {
-                uint32_t w = rf_read(0x5F);
-                for (uint32_t b = 0; b < 2u; b++)
-                    for (uint32_t bit = 0; bit < 8u; bit++)
-                        ax_bit(&aprx.rx, w >> (b * 8u + (aprx.rev ? bit : 7u - bit)));
-                if (aprx.rx.ready) { ap_rx_take(); got = 1; }
-                if (got || aprx.rx.done) break;    /* the frame is over: the rest of the FIFO is noise */
+        AxRx *a = &aprx.rx;
+        uint32_t fl, g0 = a->good;
+        for (uint32_t r = 0;;) {                   /* as long as the chip says it has more (a stalled loop leaves several fulls waiting), up to 8 x 4 words */
+            rf_write(0x02, 0);
+            fl = rf_read(0x02);
+            if (fl & 2u) {
+                aprx.syncs++;
+                aprx.sy[aprx.cur]++;
+                aprx.act = 1;
             }
-        aprx.okp[aprx.cur] += (uint16_t)(aprx.rx.good - g0);
-        if (got || aprx.rx.done || (fl & 0x2000u)) {
+            if (fl & 0x1002u) {
+                aprx.hold = up_s + 2u;             /* a frame is coming in: no turning the polarity under it */
+                aprx.ts = up_s;
+            }
+            if (fl & 0x1000u)
+                for (uint32_t i = 0; i < 4u; i++) {
+                    uint32_t w = rf_read(0x5F);
+                    for (uint32_t b = 0; b < 2u; b++)
+                        for (uint32_t bit = 0; bit < 8u; bit++) {
+                            ax_bit(a, w >> (b * 8u + (aprx.rev ? bit : 7u - bit)));
+                            if (a->ready) {        /* a frame: into the list at once, and the flag that ended it starts the next one */
+                                ap_rx_take();
+                                a->inframe = 1;
+                                ax_reset(a);
+                            }
+                        }
+                }
+            if ((fl & 0x2000u) || ++r >= 8u || !(rf_read(0x0C) & 1u))
+                break;
+        }
+        a->done = 0;                               /* frames that ended (good or bad) are counted; the modem keeps going */
+        aprx.okp[aprx.cur] += (uint16_t)(a->good - g0);
+        if ((fl & 0x2000u) || (aprx.act && !a->inframe && a->ones >= 7u)) {   /* the chip says the packet is finished, or the line went idle */
             aprx.hold = 0;
             ap_rx_arm();
         }
-    } else if (aprx.pol == 2u && !aprx.rx.inframe && up_s >= aprx.hold && (++aprx.cnt & 31u) == 0) {
+    } else if (aprx.act && up_s - aprx.ts >= 3u) { /* a sync that led nowhere, or the transmission ended unseen: listen for the next */
+        aprx.hold = 0;
+        ap_rx_arm();
+    } else if (aprx.pol == 2u && !aprx.rx.inframe && up_s >= aprx.hold && (int32_t)((ck_ok ? ck_t : up_s << 11) - aprx.pt) >= 0) {
         /* Auto polarity. A run of flags is seven symbols of one level and one of the other, and which level is which
            depends on the tone the sender started from: half the stations send 11111110, half 00000001, and the sync
            word matches one of them. NRZI decoding does not care, only the sync does: so turn the polarity every
-           ~100 ms while nothing is coming, and a preamble of 300 ms or more is seen both ways. */
+           35 ms of the clock (not of the loop passes: they take 2 ms plus whatever else the loop does) while nothing
+           is coming, and a preamble of 100 ms or more is seen both ways. */
+        aprx.pt = (ck_ok ? ck_t : up_s << 11) + 70u;
         aprx.cur ^= 1u;
         rf_write(0x59, 0x1008u | (aprx.cur ? 0x400u : 0u));
     }

@@ -36,8 +36,9 @@ static unsigned notes, draws, last_title_unread, yellow_bar, squares; static uin
 static unsigned last_fg[40];
 static char shown[40][40]; static unsigned nshown;
 static uint32_t udiv(uint32_t n, uint32_t d, uint32_t *r) { *r = n % d; return n / d; }
-static uint32_t w59, n59;
-static void rf_write(uint32_t r, uint32_t v) { if (r == 0x59) { w59 = v; n59++; } }
+static uint32_t ck_ok = 1, ck_t;                   /* the clock of main.c: half milliseconds, counting while the loop runs */
+static uint32_t w59, n59, n_arm, n02;
+static void rf_write(uint32_t r, uint32_t v) { if (r == 0x59) { w59 = v; n59++; if (v == 0xC008u) n_arm++; } if (r == 0x02) n02++; }   /* n_arm: times the modem was set up (its FIFOs cleared) */
 static const uint8_t *fq; static unsigned fq_n, fq_i, fq_sync;      /* the chip's FIFO: bits waiting to be read */
 static uint32_t rf_read(uint32_t r)
 {
@@ -251,19 +252,86 @@ int main(void)
       is_open = 1; up_s = 9400; ntx = 0; aprx.mst = APM_IDLE; ap_rx_key(K_OK); ap_rx_close(); assert(aprx.mst == APM_IDLE);
       aprx.on = 1; in_menu = SCR_APRS; for (up_s = 9400; up_s < 9500; up_s++) ap_rx_poll(); assert(ntx == 0);
       is_open = 0; aprx.view = APV_HEARD; }
-    /* auto polarity: turns while idle, holds while a frame is coming, fixed when chosen */
-    aprx.pol = 2; aprx.cur = 0; aprx.hold = 0; aprx.rx.inframe = 0; up_s = 5000; n59 = 0;
-    for (int i = 0; i < 64; i++) ap_rx_poll();
-    assert(n59 == 2 && aprx.cur == 0);               /* every 32 passes: there and back */
-    for (int i = 0; i < 32; i++) ap_rx_poll();
-    assert(n59 == 3 && aprx.cur == 1 && (w59 & 0x400u));
+    /* auto polarity: turns every ~35 ms of the clock while idle (not every so many passes), holds while a frame is coming, fixed when chosen */
+    aprx.pol = 2; aprx.cur = 0; aprx.hold = 0; aprx.rx.inframe = 0; aprx.act = 0; up_s = 5000; n59 = 0; ck_t = 100000u;
+    for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); }       /* a second of passes of 2 ms */
+    assert(n59 >= 26 && n59 <= 29 && aprx.cur == (n59 & 1u) && ((w59 & 0x400u) != 0) == (aprx.cur != 0));
+    { uint32_t t0 = ck_t, w0 = n59, at[3]; unsigned k = 0;               /* the time between turns, as the clock shows it */
+      while (k < 3 && ck_t - t0 < 400u) { ck_t += 4u; ap_rx_poll(); if (n59 != w0) { w0 = n59; at[k++] = ck_t; } }
+      assert(k == 3 && at[1] - at[0] >= 70u && at[1] - at[0] <= 74u && at[2] - at[1] >= 70u && at[2] - at[1] <= 74u); }
+    for (int i = 0; i < 500; i++) { ck_t += 80u; n59 = 0; ap_rx_poll(); assert(n59 == 1); }   /* slow passes (40 ms): one turn each, never a burst */
     aprx.hold = up_s + 2u; n59 = 0;
-    for (int i = 0; i < 200; i++) ap_rx_poll();
+    for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); }
     assert(n59 == 0);                                /* a frame is coming: no turning under it */
-    up_s += 2u; for (int i = 0; i < 32; i++) ap_rx_poll(); assert(n59 == 1);
+    up_s += 2u; for (int i = 0; i < 20; i++) { ck_t += 4u; ap_rx_poll(); } assert(n59 >= 1);
+    aprx.rx.inframe = 1; n59 = 0; for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); } assert(n59 == 0); aprx.rx.inframe = 0;
+    ck_ok = 0; n59 = 0; for (int i = 0; i < 500; i++) { ck_t += 4u; ap_rx_poll(); } assert(n59 <= 1); ck_ok = 1;   /* no clock: no fast turning (once a second at most) */
+    for (int i = 0; i < 20; i++) { ck_t += 4u; ap_rx_poll(); }
     aprx.pol = 1; aprx.cur = 1; n59 = 0; for (int i = 0; i < 200; i++) ap_rx_poll(); assert(n59 == 0 && aprx.cur == 1);
     aprx.view = APV_HEARD; aprx.pol = 0; assert(ap_rx_key(K_HASH) && aprx.pol == 1 && aprx.cur == 1);
     assert(ap_rx_key(K_HASH) && aprx.pol == 2); assert(ap_rx_key(K_HASH) && aprx.pol == 0 && aprx.cur == 0);
+    /* two frames in one transmission, one or two flags apart: both are heard, and the modem is set up once (3) */
+    for (unsigned gap = 1; gap <= 2; gap++) {
+      uint8_t f[80]; unsigned n, x; char tx[2][20] = { ">first of two", ">second of two" };
+      memset(aprx.h, 0, sizeof aprx.h); aprx.n = 0; aprx.fil = 0; aprx.nw = 0; aprx.sel = 0; aprx.view = APV_HEARD;
+      aprx.pol = 1; aprx.cur = 0; aprx.hold = 0; aprx.rev = 0; aprx.act = 0; ap_rx_arm(); n_arm = 0;
+      nb = tone = ones = 0;
+      for (int i = 0; i < 12; i++) byte_(0x7E, 0);
+      for (unsigned k = 0; k < 2; k++) {
+          n = 0; addr(f, &n, "APRS", 0, 0); addr(f, &n, "K1ABC ", 0, 1); f[n++] = 3; f[n++] = 0xF0; for (const char *c = tx[k]; *c; c++) f[n++] = (uint8_t)*c;
+          x = crc16(f, n); f[n++] = (uint8_t)x; f[n++] = (uint8_t)(x >> 8);
+          for (unsigned i = 0; i < n; i++) byte_(f[i], 1);
+          for (unsigned i = 0; i < (k ? 3u : gap); i++) byte_(0x7E, 0);
+      }
+      for (int i = 0; i < 40; i++) bit_(tone);                              /* the carrier goes: the line is idle */
+      fq = bits; fq_n = nb; fq_i = 0; fq_sync = 1; up_s = 8000;
+      for (int i = 0; i < 40 && fq_i < fq_n; i++) ap_rx_poll();
+      assert(aprx.n == 2 && strstr(aprx.h[0].t, ">second of two") && strstr(aprx.h[1].t, ">first of two"));
+      assert(n_arm <= 1);                                                   /* only the end of the transmission sets the modem up again */
+      fq_n = fq_i = 0;
+    }
+    /* a bad frame in front does not cost the good one behind it */
+    { uint8_t f[80]; unsigned n = 0, x;
+      memset(aprx.h, 0, sizeof aprx.h); aprx.n = 0; aprx.act = 0; ap_rx_arm(); n_arm = 0; aprx.rx.bad = 0;
+      nb = tone = ones = 0;
+      for (int i = 0; i < 12; i++) byte_(0x7E, 0);
+      addr(f, &n, "APRS", 0, 0); addr(f, &n, "K1ABC ", 0, 1); f[n++] = 3; f[n++] = 0xF0; for (const char *c = ">broken one"; *c; c++) f[n++] = (uint8_t)*c;
+      x = crc16(f, n) ^ 1u; f[n++] = (uint8_t)x; f[n++] = (uint8_t)(x >> 8);
+      for (unsigned i = 0; i < n; i++) byte_(f[i], 1);
+      byte_(0x7E, 0);
+      n = 0; addr(f, &n, "APRS", 0, 0); addr(f, &n, "K1ABC ", 0, 1); f[n++] = 3; f[n++] = 0xF0; for (const char *c = ">good one"; *c; c++) f[n++] = (uint8_t)*c;
+      x = crc16(f, n); f[n++] = (uint8_t)x; f[n++] = (uint8_t)(x >> 8);
+      for (unsigned i = 0; i < n; i++) byte_(f[i], 1);
+      for (int i = 0; i < 3; i++) byte_(0x7E, 0);
+      for (int i = 0; i < 40; i++) bit_(tone);
+      fq = bits; fq_n = nb; fq_i = 0; fq_sync = 1;
+      for (int i = 0; i < 40 && fq_i < fq_n; i++) ap_rx_poll();
+      assert(aprx.rx.bad == 1 && aprx.n == 1 && strstr(aprx.h[0].t, ">good one") && n_arm <= 1);
+      fq_n = fq_i = 0; }
+    /* the transmission is over (idle line, or a sync that led nowhere): the modem is set up again, and not before */
+    { aprx.act = 0; ap_rx_arm(); n_arm = 0; nb = tone = ones = 0;
+      for (int i = 0; i < 8; i++) byte_(0x7E, 0);
+      fq = bits; fq_n = nb; fq_i = 0; fq_sync = 1; up_s = 8100;
+      for (int i = 0; i < 10 && fq_i < fq_n; i++) ap_rx_poll();
+      assert(n_arm == 0 && aprx.act);                                       /* flags only: still listening to this transmission */
+      fq_n = fq_i = 0; for (up_s = 8100; up_s < 8110; up_s++) ap_rx_poll();
+      assert(n_arm == 1 && !aprx.act); }                                    /* nothing for 3 s: set up again */
+    /* a stall of the main loop: several FIFO-fulls are waiting at once, and one pass reads them all (5) */
+    { uint8_t f[120]; unsigned n = 0, x, polls = 0;
+      memset(aprx.h, 0, sizeof aprx.h); aprx.n = 0; aprx.act = 0; ap_rx_arm(); n_arm = 0;
+      nb = tone = ones = 0;
+      for (int i = 0; i < 12; i++) byte_(0x7E, 0);
+      addr(f, &n, "APRS", 0, 0); addr(f, &n, "K1ABC ", 0, 1); f[n++] = 3; f[n++] = 0xF0;
+      for (const char *c = ">a long beacon text to fill a good part of the fifo, as after a stall of the main loop"; *c; c++) f[n++] = (uint8_t)*c;
+      x = crc16(f, n); f[n++] = (uint8_t)x; f[n++] = (uint8_t)(x >> 8);
+      for (unsigned i = 0; i < n; i++) byte_(f[i], 1);
+      for (int i = 0; i < 3; i++) byte_(0x7E, 0);
+      for (int i = 0; i < 40; i++) bit_(tone);
+      assert(nb > 8 * 64);                                                  /* more than eight FIFO-fulls (4 words of 16 bits) */
+      fq = bits; fq_n = nb; fq_i = 0; fq_sync = 1;
+      while (fq_i < fq_n && !aprx.n && polls < 40) { ap_rx_poll(); polls++; }
+      assert(aprx.n == 1 && strstr(aprx.h[0].t, ">a long beacon") && polls <= 3);   /* it took (nb / 64) polls, 4 words each, before */
+      fq_n = fq_i = 0; }
     /* nothing else may retune the radio while the app is open: the hook main.c's listen() asks, a scan and a look at the
        other side stopped on opening, dual watch left as the user set it */
     aprx.on = 0; assert(!ap_rx_busy());
