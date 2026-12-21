@@ -116,7 +116,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 9.2. Website: [wavexr
 | COMPASS | Direction of travel from GPS (while moving). |
 | WAYPT | Six saved places with distance and direction from where you are. |
 | SAT | Satellite passes (sent from wavexradio.com/satellites for your location): next passes, countdown, pointing, Doppler-corrected receive, and on the FM satellites transmit on the uplink with its tone. |
-| APRS | Sends your GPS position as an APRS beacon on 144.390 MHz. |
+| APRS | Sends your GPS position as an APRS beacon on 144.390 MHz. The experimental `WX_APRSRX=1` build also decodes packets (key 0: Heard list). |
 | TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, new-message chime, optional spoken messages. OK with nothing typed sends your position. |
 | DTMF | DTMF keypad; digits heard from other stations are shown too. |
 | CLOCK | Stopwatch, and a countdown timer that rings anywhere. |
