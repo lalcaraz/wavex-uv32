@@ -13476,6 +13476,7 @@ void main_c(void)
                         if (rf_read(0x10) != (cp4819 ? 0x007Au : 0x0318u)) {   /* no: it was reset (power dip?): again */
                             rf_start();
                             rf_tune();
+                            ap_rx_resume();        /* APRS receive: its modem set up again too */
                             note("Radio chip set up again");
                         }
                     }
