@@ -5,6 +5,7 @@
      ap_rx_open()    the APRS app opens              ap_rx_close()   the app is left (tool_close)
      ap_rx_draw()    1 = a heard view drew itself    ap_rx_key(k)    1 = the key was used here
      ap_rx_poll()    every main-loop pass            ap_rx_resume()  after any transmission (the modem is set up again)
+     ap_rx_busy()    1 = the app holds the receiver: listen() makes no dual watch look while it does
    The radio chip has no Bell 202 mode. Its data modem is set to 1200 bit/s FFSK, with the on-air flag pattern
    (NRZI'd 0x7E, 1111 1110) as the sync word, and hands the bits over through its FIFO, as the POCSAG pager does.
    src/aprs_rx.h (tested on a computer by tests/test_aprs_rx.c) undoes NRZI, stuffing and the X.25 check.
@@ -79,9 +80,15 @@ static void ap_rx_resume(void)
     if (aprx.on)
         ap_rx_arm();
 }
+static uint32_t ap_rx_busy(void)                   /* main.c's listen(): 1 = the receiver stays on this frequency (no dual watch look) */
+{
+    return aprx.on;
+}
 static void ap_rx_open(void)
 {
     uint8_t *p = (uint8_t *)&aprx;
+    scanning = 0;                                  /* nothing else retunes now: no scan, and a look at the other side ends here */
+    dw_phase = dw_cnt = dw_hit = dw_hold = 0;      /* (the tuning below puts the chip back on this side; "dual" itself is the user's) */
     for (uint32_t i = 0; i < sizeof aprx; i++) p[i] = 0;
     t_bg_stop();                                   /* the home screen's modem listener out of the way first */
     for (uint32_t i = 0; i < 10u; i++)

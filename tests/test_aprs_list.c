@@ -47,6 +47,7 @@ static uint32_t rf_read(uint32_t r)
     return 0;
 }
 static void rf_tune(void) {}
+static uint32_t scanning, dual, dw_phase, dw_cnt, dw_hit, dw_hold;   /* what listen() uses to scan and to look at the other side */
 static void t_bg_stop(void) {}
 static void boot_note(uint32_t hz, uint32_t ms) { (void)hz; (void)ms; notes++; }
 static void tool_bar(const char *t) { last_title_unread = !strcmp(t, "MESSAGE FOR YOU") || !strcmp(t, "FILTER: NEW MSG"); nshown = 0; yellow_bar = 0; squares = 0; draws++; strncpy(shown[nshown], t, 39); shown[nshown++][39] = 0; }
@@ -263,6 +264,17 @@ int main(void)
     aprx.pol = 1; aprx.cur = 1; n59 = 0; for (int i = 0; i < 200; i++) ap_rx_poll(); assert(n59 == 0 && aprx.cur == 1);
     aprx.view = APV_HEARD; aprx.pol = 0; assert(ap_rx_key(K_HASH) && aprx.pol == 1 && aprx.cur == 1);
     assert(ap_rx_key(K_HASH) && aprx.pol == 2); assert(ap_rx_key(K_HASH) && aprx.pol == 0 && aprx.cur == 0);
+    /* nothing else may retune the radio while the app is open: the hook main.c's listen() asks, a scan and a look at the
+       other side stopped on opening, dual watch left as the user set it */
+    aprx.on = 0; assert(!ap_rx_busy());
+    freq = 14550000u; mode = 2; scanning = 1; dual = 1; dw_phase = 1; dw_cnt = 4; dw_hit = 1; dw_hold = 7;
+    ap_rx_open();
+    assert(ap_rx_busy() && aprx.on && freq == AP_F && mode == M_VFO);
+    assert(!scanning && !dw_phase && !dw_cnt && !dw_hit && !dw_hold);   /* the look ended, the scan stopped */
+    assert(dual == 1);
+    ap_rx_close();
+    assert(!ap_rx_busy() && freq == 14550000u && mode == 2 && dual == 1);   /* radio back as it was, dual watch still the user's */
+    ap_rx_close(); assert(!ap_rx_busy());            /* closing twice does nothing */
     puts("ok");
     return 0;
 }

@@ -418,9 +418,11 @@ static const uint8_t rf_init_seq[] = {      /* register, value high, value low *
 #if WX_APRSRX
 static void ap_rx_close(void);                     /* the hooks into the APRS app: all in src/aprs_rx_app.h, nothing without WX_APRSRX */
 static void ap_rx_resume(void);
+static uint32_t ap_rx_busy(void);
 #else
 #define ap_rx_close()
 #define ap_rx_resume()
+#define ap_rx_busy() 0
 #define ap_rx_open()
 #define ap_rx_draw() 0
 #define ap_rx_key(k) 0
@@ -12807,7 +12809,7 @@ static void listen(void)
             draw_info();
         }
     }
-    if (dual && !scanning && !mon && sql && in_menu != SCR_HUNT && other_freq() != rxf()) {   /* 9.0d: not when the other
+    if (dual && !scanning && !mon && sql && in_menu != SCR_HUNT && !ap_rx_busy() && other_freq() != rxf()) {   /* 9.0d: not when the other
                                                       side is on this same frequency: with no tone or code of its own
                                                       it took over every signal this side's code had just kept out */
         if (is_open)
