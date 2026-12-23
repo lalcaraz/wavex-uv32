@@ -26,17 +26,17 @@ typedef struct {
     char t[AP_HL];                                 /* "SRC>DST,PATH*:info" */
     uint8_t ef, ie, dir;                           /* APF_* flags; where the info starts in the text; the way to it (ax_dir, 0 unknown) */
 } ApHeard;
-typedef struct {
-    AxRx rx;
-    ApHeard h[AP_HN];                              /* newest first */
-    char to[10], msg[59];                          /* the message being written / sent */
-    char w[AP_NW][10];                             /* the stations watched (P1) */
-    uint16_t sy[2], okp[2];                        /* sync words and good frames, by polarity in use (normal, inverted) */
-    uint16_t saved[10];                            /* the chip's registers as the app found them */
-    uint32_t save_f, save_m, syncs, mdue, msec, nag, hold;   /* radio put back on leaving; sync words seen; next send; last second looked at; last reminder */
+typedef struct {                                   /* the small fields first: the core reaches a byte only 31 from the base in one instruction */
     uint8_t n, sel, nw, fil, nagn, view, dm, pol, cur, rev, on, rearm, dirty, fi;   /* nw: stations watched; fil: show only them (and messages for me); pol: 0 normal 1 inverted 2 auto; cur: the one in use; pt: when it may be turned next; hold: no turning until up_s reaches it; fi: region tuned */
     uint8_t foc, mst, act;                         /* field in use; APM_*; act: a sync was heard and its transmission is being read */
+    char w[AP_NW][10];                             /* the stations watched (P1) */
+    uint16_t sy[2], okp[2];                        /* sync words and good frames, by polarity in use (normal, inverted) */
+    uint32_t save_f, save_m, syncs, mdue, msec, nag, hold;   /* radio put back on leaving; sync words seen; next send; last second looked at; last reminder */
     uint32_t ts, pt;                               /* up_s when a sync or data last came; clock half-ms of the next polarity turn */
+    uint16_t saved[10];                            /* the chip's registers as the app found them */
+    char to[10], msg[59];                          /* the message being written / sent */
+    AxRx rx;
+    ApHeard h[AP_HN];                              /* newest first */
 } ApRxState;
 _Static_assert(sizeof(ApRxState) <= 2048, "APRS RX exceeds reserved RAM");
 #ifndef APRX_PTR                                   /* (tests/test_aprs_list.c puts it in ordinary memory) */
@@ -50,6 +50,10 @@ static void ap_draw(void);
 static uint32_t ap_rx_draw(void);
 
 /* ---- the radio ---------------------------------------------------------------------------------------- */
+static void ap_rx_listen(void)                     /* receive, waiting for the sync word in the polarity in use */
+{
+    rf_write(0x59, 0x1008u | ((uint32_t)aprx.cur << 10));
+}
 static void ap_rx_arm(void)                        /* modem set up and listening for a flag, counters kept */
 {
     AxRx *a = &aprx.rx;
@@ -66,7 +70,7 @@ static void ap_rx_arm(void)                        /* modem set up and listening
     rf_write(0x5E, (64u << 3) | 4u);
     rf_write(0x3F, 0x3002);
     rf_write(0x02, 0);
-    rf_write(0x59, 0x1008u | (aprx.cur ? 0x400u : 0u));
+    ap_rx_listen();
 }
 static void ap_rx_retune(void)                     /* to the APRS frequency of the region chosen, then arm */
 {
@@ -164,7 +168,7 @@ static void ap_rx_prune(void)                      /* the filter is on: only wat
     for (uint32_t i = 0; i < aprx.n; i++) {
         aprx.h[i].ef = (uint8_t)((aprx.h[i].ef & ~APF_WATCH) | (ap_wfind(aprx.h[i].t) < aprx.nw ? APF_WATCH : 0));
         if (aprx.fil && !(aprx.h[i].ef & APF_KEEP)) continue;
-        for (uint32_t b = 0; b < sizeof(ApHeard) && k != i; b++)
+        for (uint32_t b = 0; b < sizeof(ApHeard); b++)
             ((uint8_t *)&aprx.h[k])[b] = ((uint8_t *)&aprx.h[i])[b];
         k++;
     }
@@ -237,29 +241,46 @@ static uint32_t ap_unread(void)
 }
 
 /* ---- screens -------------------------------------------------------------------------------------------- */
+static void ap_say(uint32_t y, const char *s, uint32_t col)   /* a line in the small font at the left edge */
+{
+    text(&F_S8, 4, y, s, col, C_BG);
+}
+static void ap_row(const char *s)                  /* ln: s, then blanks to the end of the line */
+{
+    ln_clear(AP_ROW);
+    ln_str(0, s);
+}
+static void ap_num(uint32_t at, uint32_t v, uint32_t n, uint32_t max)   /* into ln: v, or max when it is more, n wide */
+{
+    ln_num(at, v < max ? v : max, n, ' ');
+}
 static void ap_rx_put(uint32_t y, const char *s, uint32_t cur, uint32_t col)   /* one line, up to AP_ROW characters; cur: a cursor at its end */
 {
     uint32_t i = 0;
     for (; i < AP_ROW && s[i]; i++) ln[i] = s[i];
     if (cur && i < AP_ROW) ln[i++] = '_';
     ln[i] = 0;
-    text(&F_S8, 4, y, ln, col, C_BG);
+    ap_say(y, ln, col);
+}
+static void ap_wrap(uint32_t y, const char *s, uint32_t col)   /* a text, up to four lines */
+{
+    for (uint32_t k = 0, n = slen(s); k < 4u * AP_ROW && k < n; k += AP_ROW, y += 17u)
+        ap_rx_put(y, s + k, 0, col);
 }
 static void ap_msg_draw(void)                      /* write a message: To, the text, and what became of the last one */
 {
-    static const char *const st[] = { "OK sends it", "Waiting for channel", "Sent", "Cannot send", "Set a callsign" };
-    uint32_t len = 0;
+    static const char st[] = "OK sends it\0Waiting for channel\0Sent\0Cannot send\0Set a callsign";
+    uint32_t len = slen(aprx.to);
     tool_bar("APRS MESSAGE");
-    text(&F_S8, 4, 36, "To", C_DIM, C_BG);
-    while (aprx.to[len]) len++;
+    ap_say(36, "To", C_DIM);
     ap_rx_put(53, aprx.to, !aprx.foc && len < 9u, aprx.foc ? C_TEXT : C_ACCENT);
-    text(&F_S8, 4, 80, "Message", C_DIM, C_BG);
-    for (len = 0; aprx.msg[len]; len++) {}
+    ap_say(80, "Message", C_DIM);
+    len = slen(aprx.msg);
     for (uint32_t r = 0; r < 3u; r++) {            /* the cursor goes on the row where the text ends, not on every empty one */
         uint32_t at = r * AP_ROW, cur = aprx.foc && len < 58u && len >= at && len < at + AP_ROW;
         ap_rx_put(97u + r * 17u, aprx.msg + at, cur, aprx.foc ? C_ACCENT : C_TEXT);
     }
-    text(&F_S8, 4, 160, st[aprx.mst], aprx.mst == APM_SENT ? C_GREEN : aprx.mst >= APM_NOSEND ? C_ORNG : C_DIM, C_BG);
+    ap_say(160, pk(st, aprx.mst), aprx.mst == APM_SENT ? C_GREEN : aprx.mst >= APM_NOSEND ? C_ORNG : C_DIM);
     hint(4, 286, "Up/dn: To/text  *: delete");
     hint(4, 303, "OK: send (transmits!)  Back");
 }
@@ -278,6 +299,10 @@ static uint32_t ap_len(const char *s, char stop)   /* characters before `stop` (
     while (i < 12u && s[i] && s[i] != stop) i++;
     return i;
 }
+static void ap_way(uint32_t at, uint32_t d)        /* into ln: N NE E SE S SW W NW for 1..8 */
+{
+    ap_cpy(at, &"N NEE SES SWW NW"[(d - 1u) * 2u], 2);
+}
 static uint32_t ap_is_msg(uint32_t i)              /* the info is ":ADDRESSEE :text" */
 {
     const char *m = aprx.h[i].t + aprx.h[i].ie;
@@ -292,21 +317,19 @@ static void ap_heard_draw(void)
     uint32_t y = 128, sel = aprx.sel;
     tool_bar(ap_unread() ? "MESSAGE FOR YOU" : "APRS HEARD");
     if (!aprx.n) {
-        text(&F_S8, 4, 40, "Waiting for packets on", C_DIM, C_BG);
+        ap_say(40, "Waiting for packets on", C_DIM);
         freq_line(AP_F, 62, C_CYAN);
         for (uint32_t i = 0; i < aprx.nw; i++)
             ap_rx_put(100u + i * 17u, aprx.w[i], 0, C_YEL);
         if (!ap_call)
-            text(&F_S8, 4, 100, "No call sign: nothing flagged", C_ORNG, C_BG);
+            ap_say(100, "No call sign: nothing flagged", C_ORNG);
     } else {
         const char *m = aprx.h[sel].t, *x = ap_text_of(sel);
-        uint32_t f = aprx.h[sel].ef, col = ap_col(f, C_TEXT), n, k;
+        uint32_t f = aprx.h[sel].ef, col = ap_col(f, C_TEXT);
         ln_clear(AP_ROW);                          /* SRC>DST,PATH, as heard */
         ap_cpy(0, m, aprx.h[sel].ie - 1u);
-        text(&F_S8, 4, 36, ln, col, C_BG);
-        for (n = 0; x[n]; n++) {}
-        for (k = 0; k < 4u && k * AP_ROW < n; k++)  /* the text, up to four lines */
-            ap_rx_put(53u + k * 17u, x + k * AP_ROW, 0, col);
+        ap_say(36, ln, col);
+        ap_wrap(53, x, col);
         lcd_rect(0, 121, WIDTH, 1, C_SEG);
         for (uint32_t i = 0; i < aprx.n; i++, y += 17u) {   /* the list: > the one in the detail, ! for me */
             if (i == sel || (aprx.h[i].ef & APF_ME)) lcd_rect(0, y - 4u, WIDTH, 17, i == sel ? C_SELR : C_GROUP);
@@ -316,36 +339,27 @@ static void ap_heard_draw(void)
             ap_cpy(2, aprx.h[i].t, ap_len(aprx.h[i].t, '>'));
             ap_cpy(12, ap_text_of(i), 14);
             if (aprx.h[i].dir)                     /* N NE E SE S SW W NW at the right edge */
-                ap_cpy(27, &"N NEE SES SWW NW"[(aprx.h[i].dir - 1u) * 2u], 2);
+                ap_way(27, aprx.h[i].dir);
             text(&F_S8, 4, y, ln, ap_col(aprx.h[i].ef, i == sel ? C_TEXT : C_DIM), i == sel ? C_SELR : (aprx.h[i].ef & APF_ME) ? C_GROUP : C_BG);
         }
     }
-    ln_clear(AP_ROW);
-    ln_str(0, "sync");
+    ap_row("sync     ok     bad     L");            /* L: the length of the last frame that failed its check */
     ln_num(5, aprx.syncs, 3, ' ');
-    ln_str(9, "ok");
     ln_num(12, aprx.rx.good, 3, ' ');
-    ln_str(16, "bad");
     ln_num(20, aprx.rx.bad, 3, ' ');
-    ln_str(24, "L");                                /* the length of the last frame that failed its check */
-    ln_num(25, aprx.rx.badlen < 999u ? aprx.rx.badlen : 999u, 3, ' ');
-    text(&F_S8, 4, 235, ln, C_DIM, C_BG);
-    ln_clear(AP_ROW);
-    ln_str(0, "mode");
+    ap_num(25, aprx.rx.badlen, 3, 999);
+    ap_say(235, ln, C_DIM);
+    ap_row("mode");
     ln[5] = (char)('1' + aprx.dm);
-    ln_str(7, aprx.pol == 2u ? "auto" : aprx.pol ? "inverted" : "normal");
+    ln_str(7, pk("normal\0inverted\0auto", aprx.pol));
     ln_str(16, aprx.rev ? "LSB first" : "MSB first");
-    text(&F_S8, 4, 269, ln, C_DIM, C_BG);
-    ln_clear(AP_ROW);                              /* sync words and good frames by polarity: which one hears the stations */
-    ln_str(0, "norm s");
-    ln_num(6, aprx.sy[0] < 99u ? aprx.sy[0] : 99u, 2, ' ');
-    ln_str(9, "ok");
-    ln_num(11, aprx.okp[0] < 99u ? aprx.okp[0] : 99u, 2, ' ');
-    ln_str(15, "inv s");
-    ln_num(20, aprx.sy[1] < 99u ? aprx.sy[1] : 99u, 2, ' ');
-    ln_str(23, "ok");
-    ln_num(25, aprx.okp[1] < 99u ? aprx.okp[1] : 99u, 2, ' ');
-    text(&F_S8, 4, 252, ln, C_DIM, C_BG);
+    ap_say(269, ln, C_DIM);
+    ap_row("norm s   ok    inv s   ok");            /* sync words and good frames by polarity: which one hears the stations */
+    for (uint32_t i = 0; i < 2u; i++) {
+        ap_num(6u + i * 14u, aprx.sy[i], 2, 99);
+        ap_num(11u + i * 14u, aprx.okp[i], 2, 99);
+    }
+    ap_say(252, ln, C_DIM);
     hint(4, 286, "*:mode 3:bits #:pol");
     if (!big_text) text(&F_S8, 164, 286, "1:filter", aprx.fil ? C_YEL : C_DIM, C_BG);   /* yellow while the filter is on */
     hint(4, 303, "OK:open P1:watch P2:write");
@@ -354,7 +368,7 @@ static void ap_heard_draw(void)
 static void ap_pkt_draw(void)
 {
     static const char kc[] = "!=/@:>;_`'";     /* the first character of the info says what kind of packet it is */
-    static const char kn[] = "Position\0Position\0Position\0Position\0Message\0Status\0Object\0Weather\0Mic-E\0Mic-E\0Other";
+    static const char kn[] = "Position\0Message\0Status\0Object\0Weather\0Mic-E\0Mic-E\0Other";
     const char *m = aprx.h[aprx.sel].t, *x = m + aprx.h[aprx.sel].ie, *q = x;
     uint32_t f = aprx.h[aprx.sel].ef, col = ap_col(f, C_TEXT), i, k = 0, dist = 0, d = 0;
     int32_t la, lo;
@@ -363,7 +377,7 @@ static void ap_pkt_draw(void)
     ap_cpy(0, m, ap_len(m, '>'));                  /* who, large */
     text(&F_MED, 4, 36, ln, col, C_BG);
     while (kc[k] && kc[k] != x[0]) k++;
-    text(&F_S8, 4, 64, pk(kn, k), C_DIM, C_BG);    /* what */
+    ap_say(64, pk(kn, k < 4u ? 0 : k - 3u), C_DIM);    /* what */
     if (x[0] == ';') {                             /* an object: its name, which is not the sender's */
         ln_clear(AP_ROW);
         ap_cpy(0, x + 1, 9);
@@ -376,7 +390,7 @@ static void ap_pkt_draw(void)
                 ln_clear(AP_ROW);
                 ap_cpy(0, q, 8);
                 ap_cpy(9, q + 9, 9);
-                text(&F_S8, 4, 81, ln, C_TEXT, C_BG);
+                ap_say(81, ln, C_TEXT);
                 q += 6;                            /* the comment starts 19 characters on, 13 for a compressed one */
             }
             q += 13;
@@ -385,21 +399,18 @@ static void ap_pkt_draw(void)
     }
     if (d) {
         ln_clear(AP_ROW);
-        ap_cpy(0, &"N NEE SES SWW NW"[(d - 1u) * 2u], 2);
+        ap_way(0, d);
         k = udiv(dist, 5400, &i);
-        ln_num(3, k < 9999u ? k : 9999u, 4, ' ');
+        ap_num(3, k, 4, 9999);
         ln_str(8, "km");
-        text(&F_S8, 4, 98, ln, col, C_BG);
+        ap_say(98, ln, col);
     }
-    ln_clear(AP_ROW);                              /* the way it came: the digipeaters, * the last one that repeated it */
-    for (k = 0; m[k] && m[k] != ','; k++) {}
-    ln_str(0, m[k] ? "via" : "direct");
+    for (k = 0; m[k] && m[k] != ','; k++) {}       /* the way it came: the digipeaters, * the last one that repeated it */
+    ap_row(m[k] ? "via" : "direct");
     if (m[k]) ap_cpy(4, m + k + 1u, aprx.h[aprx.sel].ie - k - 2u);
-    text(&F_S8, 4, 115, ln, C_DIM, C_BG);
+    ap_say(115, ln, C_DIM);
     x = q != x ? q : ap_text_of(aprx.sel);   /* what it says (after the position, for a position report), up to four lines */
-    for (i = 0; x[i]; i++) {}
-    for (k = 0; k < 4u && k * AP_ROW < i; k++)
-        ap_rx_put(132u + k * 17u, x + k * AP_ROW, 0, col);
+    ap_wrap(132, x, col);
     hint(4, 303, "Back: the list");
 }
 static uint32_t ap_rx_draw(void)                   /* 1: a heard view was drawn, the app has nothing more to draw */
@@ -474,7 +485,7 @@ static void ap_rx_poll(void)
            is coming, and a preamble of 100 ms or more is seen both ways. */
         aprx.pt = (ck_ok ? ck_t : up_s << 11) + 70u;
         aprx.cur ^= 1u;
-        rf_write(0x59, 0x1008u | (aprx.cur ? 0x400u : 0u));
+        ap_rx_listen();
     }
     if (aprx.dirty && aprx.view == APV_HEARD && !aprx.rx.inframe) {
         aprx.dirty = 0;
@@ -484,9 +495,8 @@ static void ap_rx_poll(void)
 static void ap_rx_type(uint32_t d)                 /* a key press in the field in use, as in call sign entry */
 {
     char *b = aprx.foc ? aprx.msg : aprx.to;
-    uint32_t max = aprx.foc ? 58u : 9u, n = 0;
+    uint32_t max = aprx.foc ? 58u : 9u, n = slen(b);
     const char *set = t_taps[d];
-    while (b[n]) n++;
     if (t_tapkey == d && n && t_tapleft) {
         uint32_t i = 0;
         while (set[i] && set[i] != b[n - 1u]) i++;
@@ -504,8 +514,7 @@ static uint32_t ap_msg_key(uint32_t k, uint32_t d)   /* writing a message: every
     if (k == K_BACK) aprx.view = APV_HEARD;
     else if (d <= 9u) ap_rx_type(d);
     else if (k == K_STAR) {
-        uint32_t n = 0;
-        while (b[n]) n++;
+        uint32_t n = slen(b);
         if (n) b[n - 1u] = 0;
         t_tapkey = 99;
     } else if (k == K_UP || k == K_DOWN) {

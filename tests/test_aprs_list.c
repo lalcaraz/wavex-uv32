@@ -64,6 +64,7 @@ static void ln_str(uint32_t at, const char *s) { while (*s && at < sizeof ln - 1
 static void ln_num(uint32_t at, uint32_t v, uint32_t n, char pad)
 { for (uint32_t i = n; i--;) { ln[at + i] = (char)('0' + v % 10); v /= 10; if (!v && i) { while (i--) ln[at + i] = pad; break; } } }
 static void ap_draw(void) {}
+static uint32_t slen(const char *s) { return (uint32_t)strlen(s); }
 static const char *pk(const char *l, uint32_t n) { while (n--) l += strlen(l) + 1; return l; }
 static int32_t ap_lat, ap_lon; static uint32_t have_pos;
 static uint32_t ap_pos(void) { return have_pos; }
