@@ -9,7 +9,7 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-9.2-2EB7FF)
+![Version](https://img.shields.io/badge/firmware-9.3-2EB7FF)
 ![Size](https://img.shields.io/badge/size-120%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
@@ -108,7 +108,7 @@ Opt-in builds (all off by default): `WX_PAGER=1 sh build.sh` adds the POCSAG pag
 
 To try a build without touching the released flasher, `python3 devtools/mk_flasher.py` builds the firmware and writes `flasher-<branch>.html`: a copy of `index.html` with your image in it and the branch name in the title (`index.html` itself is not changed, and `flasher-*.html` is ignored by git). Opt-in builds work too, for example `WX_DITDAH=1 python3 devtools/mk_flasher.py`; `--bin FILE` uses a binary you already built. Flashing is one-way, like the real flasher.
 
-The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-9.0.bin`. GitHub Actions builds every push and compares the result with that file.
+The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-9.3.bin`. GitHub Actions builds every push and compares the result with that file.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 

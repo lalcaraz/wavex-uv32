@@ -1,6 +1,6 @@
 # Using WaveX on the UV-32
 
-For WaveX 9.2 on the Baofeng UV-32. What each key does, how to switch between channels, the VFO, sides A and B and the FM radio, every app and setting, and what to do when something does not work. Every screen here is the real firmware. You can try the keys in the [emulator](https://wavexradio.com/try) first. This guide is also on the website: [wavexradio.com/guide](https://wavexradio.com/guide).
+For WaveX 9.3 on the Baofeng UV-32. What each key does, how to switch between channels, the VFO, sides A and B and the FM radio, every app and setting, and what to do when something does not work. Every screen here is the real firmware. You can try the keys in the [emulator](https://wavexradio.com/try) first. This guide is also on the website: [wavexradio.com/guide](https://wavexradio.com/guide).
 
 **Contents:** [The keys](#keys) · [The home screen](#home) · [How do I ...](#howto) · [Channels, zones and the VFO](#channels) · [Scanning](#scan) · [Sides A and B, dual watch](#ab) · [Talking](#talk) · [FM broadcast radio](#fm) · [The apps](#apps) · [Settings](#settings) · [The PC pages](#pc) · [Troubleshooting](#trouble)
 
@@ -25,12 +25,12 @@ The numbers on the photo match the table. "Press" is a short press on the home s
 | 8 <kbd>P1</kbd> | Squelch down. FM radio: seek down. | Dual watch on or off. |
 | 9 <kbd>P2</kbd> | Squelch up. FM radio: seek up. | Transmit power: Low, Mid, High. |
 | 10 <kbd>0</kbd>-<kbd>9</kbd> | Type a frequency (VFO) or a channel number (channels). | - |
-| 11 <kbd>&&#35;42;</kbd> | Swap sides A and B. | Lock or unlock the keys. |
+| 11 <kbd>&#42;</kbd> | Swap sides A and B. | Lock or unlock the keys. |
 | 12 <kbd>&#35;</kbd> | Scan on or off. FM radio: scan for stations. | The repeater offset screen. |
 | 13 Top knob | Turn: the next or previous channel (Settings \> Keys & knob \> Knob can make it change zones). In lists it moves like Up and Down. | - |
 | 14 Volume knob | Turns the radio on and off, and sets the volume. | - |
 
-The holds of <kbd>&#35;</kbd>, <kbd>Back</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> work on the home screen when you are not typing and not in the FM radio. While you hold <kbd>PTT</kbd>, the keys <kbd>0</kbd>-<kbd>9</kbd>, <kbd>&&#35;42;</kbd> and <kbd>&#35;</kbd> send DTMF tones. [Studio](https://wavexradio.com/studio) on the website, or Settings \> Keys & knob \> Keys on the radio, can give the two side keys other jobs.
+The holds of <kbd>&#35;</kbd>, <kbd>Back</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> work on the home screen when you are not typing and not in the FM radio. While you hold <kbd>PTT</kbd>, the keys <kbd>0</kbd>-<kbd>9</kbd>, <kbd>&#42;</kbd> and <kbd>&#35;</kbd> send DTMF tones. [Studio](https://wavexradio.com/studio) on the website, or Settings \> Keys & knob \> Keys on the radio, can give the two side keys other jobs.
 
 <a id="home"></a>
 
@@ -40,7 +40,7 @@ The holds of <kbd>&#35;</kbd>, <kbd>Back</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> 
 <tr><td align="center" valign="top" width="220"><img src="guide/home_callouts.png" width="200" alt="The home screen with numbered callouts"><br><sub>The home screen on channel 2, a signal heard, the GPS on.</sub></td></tr>
 </table>
 
-1. **Clock**, 12-hour, from the GPS. It shows while the GPS is on and knows the time (Settings \> GPS = Always).
+1. **Clock**, from the GPS: 12-hour with Units mi, 24-hour with Units km. It shows while the GPS is on and knows the time (Settings \> GPS = Always).
 2. **GPS pin**: green with a fix, grey while it looks for satellites. Only while the GPS is on.
 3. **Signal bars**: how strong the signal is.
 4. **Battery**.
@@ -53,7 +53,7 @@ The holds of <kbd>&#35;</kbd>, <kbd>Back</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> 
 11. **S-meter**: S1 to S9, then S9+10 to S9+40.
 12. **S reading**: S0 to S9, then S9+10 and up.
 13. **Detail line**: the mode (FM, NFM, AM, USB), the repeater offset (+0.6, -5.0), the tone: T100.0 is a tone you set, A and a tone is the tone measured from the repeater, D023 a DCS code. TSQ: the squelch waits for a tone or code. "skip" (left out of scans), "listen only", or VHF / UHF on the VFO.
-14. **The other side**: what side B (or A) is on. <kbd>&&#35;42;</kbd> swaps.
+14. **The other side**: what side B (or A) is on. <kbd>&#42;</kbd> swaps.
 15. **GPS line**: speed and time, while the GPS is on.
 
 <a id="howto"></a>
@@ -67,20 +67,20 @@ The holds of <kbd>&#35;</kbd>, <kbd>Back</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> 
 | Show another zone | Hold the upper side key, pick **Show zone**, then <kbd>OK</kbd>, <kbd>P1</kbd> or <kbd>P2</kbd> changes it. Or set Settings \> Keys & knob \> Knob = Zones and turn the knob. |
 | Edit a channel | Hold the upper side key on it, **Edit channel**, change the rows, <kbd>Back</kbd> saves. |
 | Make a zone | <kbd>OK</kbd>, **ZONES**, <kbd>&#35;</kbd>, type a name, <kbd>OK</kbd>; then <kbd>OK</kbd> on it, **+ Add channels**. |
-| Swap sides A and B | Press <kbd>&&#35;42;</kbd>. |
+| Swap sides A and B | Press <kbd>&#42;</kbd>. |
 | Type a frequency | On the VFO, type six digits: <kbd>1</kbd><kbd>4</kbd><kbd>6</kbd><kbd>5</kbd><kbd>2</kbd><kbd>0</kbd> is 146.520 MHz. |
 | Type a channel number | On channels, type three digits: <kbd>0</kbd><kbd>0</kbd><kbd>2</kbd> is channel 2. |
 | Scan | <kbd>&#35;</kbd> starts and stops. While scanning, <kbd>Back</kbd> leaves a channel out. |
 | Change the squelch | <kbd>P1</kbd> lower, <kbd>P2</kbd> higher. |
 | Monitor (open the squelch) | Hold the lower side key (MON); again to stop. Or Settings \> Monitor = On. |
-| Lock the keys | Hold <kbd>&&#35;42;</kbd>. Hold it again to unlock. |
+| Lock the keys | Hold <kbd>&#42;</kbd>. Hold it again to unlock. |
 | Change transmit power | Hold <kbd>P2</kbd>: Low, Mid, High. Or Settings \> TX power. |
 | Listen to FM broadcast radio | Press the lower side key. Press it again to leave. |
 | Open the apps | <kbd>OK</kbd>. |
 | Open Settings | <kbd>OK</kbd>, then <kbd>Down</kbd> to the row of four icons at the bottom, <kbd>P2</kbd> to the gear (SETUP), <kbd>OK</kbd>. |
 | Turn dual watch on or off | Hold <kbd>P1</kbd>, or the DUAL app. |
 | Set a repeater offset | Hold <kbd>&#35;</kbd>, type the offset in kHz, <kbd>Up</kbd> for +, <kbd>Down</kbd> for -, <kbd>OK</kbd> saves. |
-| Set a CTCSS tone or DCS code | On the VFO: Settings \> CTCSS or DCS. A channel keeps its own. |
+| Set a CTCSS tone or DCS code | Settings \> FM \> CTCSS or DCS: on the VFO it sets the VFO, on a channel it opens that channel's editor on the tone. |
 | Listen on a repeater's input | Hold <kbd>Back</kbd> (reverse). Again to stop. |
 | Change the VFO step | Press <kbd>Back</kbd> on the VFO. |
 | Save the VFO as a channel | Hold the upper side key, pick **Save as channel**: the editor opens with the VFO's frequency, offset and tone; give it a name, <kbd>Back</kbd> saves. |
@@ -115,14 +115,14 @@ On the VFO, Copy as new and Delete channel are grey.
 
 ### Edit channel
 
-<kbd>Up</kbd> / <kbd>Down</kbd> pick a row; <kbd>OK</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> change it; the digit keys type; <kbd>Back</kbd> saves ("Saving..."); <kbd>&&#35;42;</kbd> on a row with no other job for it leaves without saving.
+<kbd>Up</kbd> / <kbd>Down</kbd> pick a row; <kbd>OK</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> change it; the digit keys type; <kbd>Back</kbd> saves ("Saving..."); <kbd>&#42;</kbd> on a row with no other job for it leaves without saving.
 
 - **Name**: <kbd>OK</kbd>, then <kbd>2</kbd>-<kbd>9</kbd> letters (press again for the next letter), <kbd>0</kbd> a space, <kbd>&#35;</kbd> deletes, <kbd>OK</kbd>. With no name the frequency becomes the name.
-- **Receive**: type the frequency, <kbd>&&#35;42;</kbd> is the point (<kbd>1</kbd><kbd>4</kbd><kbd>6</kbd><kbd>&&#35;42;</kbd><kbd>5</kbd><kbd>2</kbd> = 146.5200); <kbd>P1</kbd> / <kbd>P2</kbd> step it.
+- **Receive**: type the frequency, <kbd>&#42;</kbd> is the point (<kbd>1</kbd><kbd>4</kbd><kbd>6</kbd><kbd>&#42;</kbd><kbd>5</kbd><kbd>2</kbd> = 146.5200); <kbd>P1</kbd> / <kbd>P2</kbd> step it.
 - **Transmit**: a split frequency typed the same way; <kbd>&#35;</kbd> makes the channel receive only, <kbd>&#35;</kbd> again sends again.
-- **Offset**: <kbd>OK</kbd> goes through the band's + and - offset and Simplex; or type it in kHz, <kbd>&&#35;42;</kbd> the sign.
+- **Offset**: <kbd>OK</kbd> goes through the band's + and - offset and Simplex; or type it in kHz, <kbd>&#42;</kbd> the sign.
 - **Mode**: Auto, FM, FM narrow, AM.
-- **RX tone** and **TX tone**: Off (<kbd>&#35;</kbd>), every CTCSS tone (67.0 to 254.1) and DCS code (D023N to D754N). <kbd>P1</kbd> / <kbd>P2</kbd> step, or type (885 = 88.5, 023 = D023); on a code <kbd>&&#35;42;</kbd> switches N and I. RX tone can also be **Ch squelch**: Settings \> FM \> CTCSS \> Ch squelch decides. A channel keeps one DCS code: when both sides use a code, they follow each other (the screen says so); N and I can differ.
+- **RX tone** and **TX tone**: Off (<kbd>&#35;</kbd>), every CTCSS tone (67.0 to 254.1) and DCS code (D023N to D754N). <kbd>P1</kbd> / <kbd>P2</kbd> step, or type (885 = 88.5, 023 = D023); on a code <kbd>&#42;</kbd> switches N and I. RX tone can also be **Ch squelch**: Settings \> FM \> CTCSS \> Ch squelch decides. A channel keeps one DCS code: when both sides use a code, they follow each other (the screen says so); N and I can differ.
 - **Power**: Radio (the radio's setting), Low, Mid, High. **Scan**: in or Skip. **Zone**: No zone or one of yours.
 
 <a id="zones"></a>
@@ -132,9 +132,9 @@ On the VFO, Copy as new and Delete channel are grey.
 <kbd>OK</kbd> on the home screen, **ZONES** (or the channel menu's Zones). The list: No zone first, then your zones with how many channels each, and a box on the left (green = ticked).
 
 - <kbd>&#35;</kbd>: a new zone (up to 15): type its name, <kbd>OK</kbd>.
-- <kbd>7</kbd>: rename. <kbd>&&#35;42;</kbd> twice: delete (its channels go to No zone).
+- <kbd>7</kbd>: rename. <kbd>&#42;</kbd> twice: delete (its channels go to No zone).
 - <kbd>0</kbd>: tick or untick. In All channels, <kbd>Up</kbd> / <kbd>Down</kbd> and scan skip the channels of unticked zones; with every zone unticked, all channels are used.
-- <kbd>OK</kbd> on a zone: its channels. **+ Add channels** (<kbd>OK</kbd> on each, <kbd>Back</kbd>); on a channel <kbd>OK</kbd> listens, <kbd>&#35;</kbd> edits, <kbd>&&#35;42;</kbd> takes it out; <kbd>P1</kbd> / <kbd>P2</kbd> the zone before or after.
+- <kbd>OK</kbd> on a zone: its channels. **+ Add channels** (<kbd>OK</kbd> on each, <kbd>Back</kbd>); on a channel <kbd>OK</kbd> listens, <kbd>&#35;</kbd> edits, <kbd>&#42;</kbd> takes it out; <kbd>P1</kbd> / <kbd>P2</kbd> the zone before or after.
 
 Zone names made here show on the website's channel editor and My radio. Each side keeps its own zone after power off.
 
@@ -166,9 +166,9 @@ Zone names made here show on the website's channel editor and My radio. Each sid
 <tr><td align="center" valign="top" width="220"><img src="guide/sideb.png" width="200" alt="Side B in use: the VFO, with side A (2M CALL) in the lower card."><br><sub>Side B in use: the VFO, with side A (2M CALL) in the lower card.</sub></td><td align="center" valign="top" width="220"><img src="guide/dual.png" width="200" alt="Dual watch on: the DUAL pill."><br><sub>Dual watch on: the DUAL pill.</sub></td></tr>
 </table>
 
-The radio has two sides, A and B. Each keeps its own channel or VFO frequency. <kbd>&&#35;42;</kbd> swaps them; the lower card shows the side you are not on.
+The radio has two sides, A and B. Each keeps its own channel or VFO frequency. <kbd>&#42;</kbd> swaps them; the lower card shows the side you are not on.
 
-**Dual watch** (hold <kbd>P1</kbd>, or the DUAL app) listens to the other side between looks at yours. When a signal comes on the other side, that side becomes the one in use. It needs a squelch above 0, and the two sides on different frequencies.
+**Dual watch** (hold <kbd>P1</kbd>, or the DUAL app) listens to the other side between looks at yours. When a call comes on the other side the radio goes there, and comes back about 5 seconds after it ends. Press any key there to stay on that side. The side you pick with <kbd>&#42;</kbd> stays. It needs a squelch above 0, and the two sides on different frequencies.
 
 **FM watch** (Settings \> FM watch): while the FM radio plays, the radio keeps listening on your other side. When someone talks there, the music stops and you hear them; it comes back about 2.5 seconds after they stop.
 
@@ -188,9 +188,9 @@ Hold <kbd>PTT</kbd> and talk; let go to listen. The name line turns red and show
 
 - **Power**: hold <kbd>P2</kbd> or Settings \> TX power: Low, Mid, High. GMRS 1-7 always use Low, and so does a nearly empty battery.
 - **Repeater offset**: hold <kbd>&#35;</kbd>. Type the offset in kHz (600, 5000), <kbd>Up</kbd> = +, <kbd>Down</kbd> = -, <kbd>OK</kbd> saves, <kbd>&#35;</kbd> goes back to the list's value (on the VFO: automatic), <kbd>Back</kbd> deletes a digit or leaves. The screen shows the receive and transmit frequency. Each channel keeps its own offset; on the VFO, with nothing typed, the band plan sets it (2 m: 600 kHz, 440-445 MHz: +5 MHz).
-- **CTCSS and DCS on the VFO**: Settings \> CTCSS or DCS. Receive (the squelch opens only for that tone or code) and Transmit are separate rows. <kbd>OK</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> change, <kbd>&#35;</kbd> turns it off, digits type it: <kbd>8</kbd><kbd>8</kbd><kbd>5</kbd> is 88.5, <kbd>1</kbd><kbd>0</kbd><kbd>0</kbd><kbd>0</kbd> is 100.0, a DCS code by its three digits. On the DCS page <kbd>&&#35;42;</kbd> switches normal and inverted codes. A channel uses its own tone or code; **Ch squelch** says whether channels listen for theirs. **Auto detect** measures the tone a repeater sends.
+- **CTCSS and DCS**: Settings \> FM \> CTCSS or DCS. Receive (the squelch opens only for that tone or code) and Transmit are separate rows. <kbd>OK</kbd>, <kbd>P1</kbd> and <kbd>P2</kbd> change, <kbd>&#35;</kbd> turns it off, digits type it: <kbd>8</kbd><kbd>8</kbd><kbd>5</kbd> is 88.5, <kbd>1</kbd><kbd>0</kbd><kbd>0</kbd><kbd>0</kbd> is 100.0, a DCS code by its three digits. On the DCS page <kbd>&#42;</kbd> switches normal and inverted codes. On a channel the page shows the channel's own, and a key on either row opens its editor there; **Ch squelch** says whether channels listen for theirs. **Auto detect** measures the tone a repeater sends.
 - **1750 Hz**: Settings \> 1750 Hz = On sends a half-second 1750 Hz tone at the start of each transmission.
-- **DTMF**: while you hold <kbd>PTT</kbd>, <kbd>0</kbd>-<kbd>9</kbd>, <kbd>&&#35;42;</kbd> and <kbd>&#35;</kbd> send their tones. The DTMF app sends one tone per key.
+- **DTMF**: while you hold <kbd>PTT</kbd>, <kbd>0</kbd>-<kbd>9</kbd>, <kbd>&#42;</kbd> and <kbd>&#35;</kbd> send their tones. The DTMF app sends a whole string.
 - **Roger, ID and more**: Settings \> Roger (a beep or an MDC1200 ID when you let go), Busy lock, VOX, Tail cut.
 
 <table>
@@ -224,7 +224,7 @@ Press the lower side key (or Settings \> Mode). 87.5 to 108 MHz on the radio's o
 - <kbd>P2</kbd> / <kbd>P1</kbd>: seek up or down to the next station; again stops.
 - <kbd>&#35;</kbd>: scan, stopping on each station for a few seconds.
 - Digits: <kbd>9</kbd><kbd>2</kbd><kbd>5</kbd> is 92.5, <kbd>1</kbd><kbd>0</kbd><kbd>1</kbd><kbd>5</kbd> is 101.5.
-- <kbd>&&#35;42;</kbd>: leave the FM radio and swap sides. The lower side key again: back where you were.
+- <kbd>&#42;</kbd>: leave the FM radio and swap sides. The lower side key again: back where you were.
 
 With FM watch on, a call on your other side stops the music while it lasts.
 
@@ -294,11 +294,11 @@ The five repeaters nearest you by GPS, with offset, tone, distance and direction
 
 Sends your GPS position as an APRS beacon. It transmits: you need a licence and your call sign.
 
-- <kbd>&#35;</kbd>: type your call sign (keys like a phone keypad, <kbd>&&#35;42;</kbd> deletes, <kbd>OK</kbd> keeps it).
+- <kbd>&#35;</kbd>: type your call sign (keys like a phone keypad, <kbd>&#42;</kbd> deletes, <kbd>OK</kbd> keeps it).
 - <kbd>P1</kbd> / <kbd>P2</kbd>: the SSID.
 - <kbd>OK</kbd>: send a beacon now.
 - <kbd>Up</kbd> / <kbd>Down</kbd>: how often it sends by itself (Off, or 1 to 30 minutes).
-- <kbd>&&#35;42;</kbd>: the frequency for your region.
+- <kbd>&#42;</kbd>: the frequency for your region.
 
 It needs a GPS fix, or a position typed in the GPS app (<kbd>P2</kbd> there). Messages: "Set a callsign first", "No fix, no position".
 
@@ -370,9 +370,9 @@ Six saved places with the distance and direction from where you are.
 <tr><td align="center" valign="top" width="220"><img src="guide/dtmf.png" width="200" alt="DTMF on 146.520."><br><sub>DTMF on 146.520.</sub></td></tr>
 </table>
 
-Each key sends its DTMF tone pair for a fifth of a second. Digits heard from other stations show under "Heard".
+Type the digits, <kbd>OK</kbd> sends them; <kbd>P1</kbd> deletes the last one, <kbd>P2</kbd> all of them. Digits heard from other stations show below as they come in.
 
-- <kbd>0</kbd>-<kbd>9</kbd>, <kbd>&&#35;42;</kbd>, <kbd>&#35;</kbd>: send that tone.
+- <kbd>0</kbd>-<kbd>9</kbd>, <kbd>&#42;</kbd>, <kbd>&#35;</kbd>: type.
 
 Only where the radio may transmit; elsewhere it says "No transmit here".
 
@@ -392,7 +392,7 @@ Reads the frequency of a radio keyed up close by. Key the other radio up next to
 <tr><td align="center" valign="top" width="220"><img src="guide/clock.png" width="200" alt="CLOCK: stopwatch and timer."><br><sub>CLOCK: stopwatch and timer.</sub></td></tr>
 </table>
 
-- <kbd>OK</kbd>: start or stop the stopwatch. <kbd>&&#35;42;</kbd>: reset it.
+- <kbd>OK</kbd>: start or stop the stopwatch. <kbd>&#42;</kbd>: reset it.
 - <kbd>&#35;</kbd>: start or stop the timer. <kbd>Up</kbd> / <kbd>Down</kbd>: its minutes. <kbd>P1</kbd>: reset it to 5:00.
 
 Both keep going when you leave. The timer rings on any screen; any key stops it.
@@ -406,7 +406,7 @@ Both keep going when you leave. The timer rings on any screen; any key stops it.
 <kbd>Up</kbd> / <kbd>Down</kbd> pick, <kbd>OK</kbd> opens, <kbd>Back</kbd> leaves.
 
 - **Heard log**: every signal that held the squelch open for a second or more. <kbd>Up</kbd> / <kbd>Down</kbd>: older or newer.
-- **Morse**: practice by ear. <kbd>OK</kbd> plays five letters and then shows them; <kbd>&#35;</kbd> plays your APRS call sign; <kbd>&&#35;42;</kbd> the speed. Nothing is transmitted.
+- **Morse**: practice by ear. <kbd>OK</kbd> plays five letters and then shows them; <kbd>&#35;</kbd> plays your APRS call sign; <kbd>&#42;</kbd> the speed. Nothing is transmitted.
 - **Registers**: the radio chip's registers, read only. <kbd>Up</kbd> / <kbd>Down</kbd>: eight at a time.
 - **Radio check**: with the cable in, it sends a hardware report to the [Radio check](https://wavexradio.com/check) page.
 - **Website link**: connects to [My radio](https://wavexradio.com/radio) over the cable.
@@ -422,7 +422,7 @@ Short messages between radios running WaveX, on the frequency you are on. Bubble
 - <kbd>2</kbd>-<kbd>9</kbd>: letters, as on a phone keypad (press again for the next letter).
 - <kbd>&#35;</kbd>: delete a letter. <kbd>P1</kbd>: clear.
 - <kbd>OK</kbd>: send. With nothing typed, <kbd>OK</kbd> sends your position; the other radios show how far and which way.
-- <kbd>&&#35;42;</kbd>: send a PING.
+- <kbd>&#42;</kbd>: send a PING.
 - <kbd>P2</kbd>: read aloud what is typed, or the last message received.
 
 With Settings \> Caller ID on, messages are received only while TEXT is open. Settings \> Speak reads new messages aloud.
@@ -549,7 +549,7 @@ One press can last 3 minutes. Let go of PTT and press again.
 <details>
 <summary>The keys do nothing: &quot;Locked: hold *&quot;</summary>
 
-The keys are locked. Hold <kbd>&&#35;42;</kbd> to unlock. PTT still works while locked.
+The keys are locked. Hold <kbd>&#42;</kbd> to unlock. PTT still works while locked.
 
 </details>
 

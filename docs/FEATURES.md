@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 9.2. Website: [wavexradio.com](https://wavexradio.com).
+Everything WaveX adds to the Baofeng UV-32, as of firmware 9.3. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
@@ -17,7 +17,8 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 9.2. Website: [wavexr
 - **Roger** (Settings → Roger): Off, Beep, or MDC1200 PTT ID with your own ID (Settings → MDC ID).
 - **Two squelch types** (Settings → Sq). **Factory**, the default: the radio chip decides from signal strength and noise with the factory's thresholds for each band, the way the stock firmware does; level 1–3 is usual. **Classic**: by signal strength alone, as in 6.8.
 - **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold and a line of the chip's raw numbers (strength, noise, crackle, open or not); with a receive tone or code set, that line shows what the chip reports about the tone or code. With the Factory squelch the home-screen meter shows nothing for noise.
-- **Dual watch.** Watches the other side; a signal there switches you to it, and it stays 1 s after the signal ends (9.1).
+- **Dual watch.** Watches the other side; a call there takes the radio over and it comes back about 5 s after the call ends. The side you pick with `*` stays yours (9.3).
+- **Tones of a channel in Settings (9.3).** Settings → FM → CTCSS / DCS shows the channel's own and opens the channel editor on that row; on the VFO it sets the VFO.
 - **Side keys on the radio (9.2).** Settings → Keys & knob → Keys: each side button's press and hold, from Studio's job list plus ZONES and GAMES. `#` gives the default layout.
 - **Big line (9.2).** Settings → Look & sound → Big line: Freq, or Name (a channel's name large, its frequency above).
 - **Settings in groups (9.2):** Bluetooth, Channel, FM, Look & sound, Scan & more, GPS & time, Keys & knob. The apps are on two pages (radio, then data and tools) with all the games in one GAMES app.
@@ -118,7 +119,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 9.2. Website: [wavexr
 | SAT | Satellite passes (sent from wavexradio.com/satellites for your location): next passes, countdown, pointing, Doppler-corrected receive, and on the FM satellites transmit on the uplink with its tone. |
 | APRS | Sends your GPS position as an APRS beacon on 144.390 MHz. |
 | TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, new-message chime, optional spoken messages. OK with nothing typed sends your position. |
-| DTMF | DTMF keypad; digits heard from other stations are shown too. |
+| DTMF | Type digits, OK sends them; digits heard from other stations are shown too (also on the home screen). |
 | CLOCK | Stopwatch, and a countdown timer that rings anywhere. |
 | COUNTER | Reads the frequency of a radio keyed up close by; OK copies it to the VFO. |
 | SMETER | Needle S-meter. |

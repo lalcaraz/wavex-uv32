@@ -5,6 +5,17 @@
 - The Morse table now lives in `src/morse.h`, shared by the Morse practice tool and DitDah. Morse practice behaves as before.
 - If a strong signal breaks the squelch and then drops away, the radio chip's receive gain is set again at once instead of staying low until the next power-off.
 - **`devtools/mk_flasher.py`:** makes a flasher page for the branch you are on (`flasher-<branch>.html`) from a fresh build or a given binary, without changing `index.html`. The page's title carries the branch name. Generated pages are ignored by git.
+## 9.3
+- **Dual watch stays on the side you pick (#195, #181).** `*` swaps and the radio stays there. A look at the other side skips the first readings after the hop and needs the radio chip's own squelch decision several times in a row, so noise no longer flips the sides. A call on the other side still takes the radio there; about 5 seconds after it ends the radio goes back. Any key there makes that side the one in use. A side that shows a carrier without its tone is left alone until it is quiet.
+- **Settings → FM → CTCSS / DCS on a channel (#175)** shows the channel's own tones, and a key on Receive or Transmit opens the channel editor on that row. Up to 9.2 these rows set the VFO only, so nothing changed on the channel. The rows in Settings → FM say On when the channel has a tone or code. The transmit tone is written again once the transmitter is on.
+- **DTMF.** Digits from other radios show on the home screen and in the DTMF app; noise no longer shows as digits. Sending uses the chip's DTMF block with the compressor off, after half a second of carrier, so other radios read it.
+- **Roger → Both:** the start beep goes out half a second in, and you hear it too.
+- **Each side keeps its own step and modulation,** also after power off (#179, #189), and the VFO keeps its frequency after a visit to the channels (#190).
+- **Settings → Units: km** now also means km/h and km on the GPS page and a 24 hour clock (#187, #191).
+- **Bluetooth link (#186):** the screen lights up when it starts, and it ends by itself after two idle minutes.
+- **No flashing** in the channel editor, the channel menu and the zone lists: only the rows that change are drawn.
+- **Room:** one more compiler option (block placement off) saves about 1.2 KB.
+
 ## 9.2
 9.2 also carries everything from the 9.1 tests (9.1 was not released on its own).
 
